@@ -1,0 +1,168 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>A New Year Wish</title>
+<style>@font-face{font-family:Caslon;src:url(font.otf)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;display:grid;place-items:center;height:100dvh;background:radial-gradient(ellipse,#edfaff,#b7d1e2);font-family:system-ui}
+main{position:relative;width:min(100vw,56.25dvh);aspect-ratio:9/16;container-type:inline-size;background:white center/cover;overflow:hidden;box-shadow:0 0 60px #163b5326}
+video,form,#opening,#names{position:absolute;inset:0;width:100%;height:100%}
+video{opacity:0;pointer-events:none}
+#opening{display:grid;place-items:center;background:linear-gradient(#ffffff44,#dff7ff40)}
+button,section{border:1px solid white;border-radius:9cqw;color:#10466c;background:linear-gradient(#fffffff7,#d3f5ffef);box-shadow:0 4px 20px #14668b38,inset 0 -2px 4px #77cde5aa}
+button{cursor:pointer;padding:2.4cqw 4cqw;font:bold 3.4cqw system-ui;touch-action:manipulation}
+#play{display:flex;align-items:center;gap:3cqw;font-size:4.4cqw;padding:4cqw 7cqw;animation:pulse 2s infinite alternate}
+#play svg path+path{animation:pulse 1s infinite alternate}
+@keyframes pulse{to{filter:drop-shadow(0 0 10px #4bcfff)}}
+#launch{position:absolute;left:31.25%;top:45.5%;width:37.5%;height:17%;border:none;background:none;box-shadow:none}
+#names{pointer-events:none;fill:#414951;font-family:Caslon}
+form>input{position:absolute;border:0;outline:1px dashed #459abe;background:#f2fcffed;padding:0;color:#414951;font:3.7963cqw Caslon;left:23.7294%;top:19.65%;width:64%;height:5.4cqw}
+#sender{left:66.7847%;top:90.02%;width:31%;font-size:3.33333cqw}
+section,nav{position:absolute;top:3%;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:2cqw;width:90%}
+section{padding:2cqw;border-radius:4cqw}
+#link,small{width:95%;text-align:center;color:#154567;font-size:3cqw}
+small:empty{display:none}
+#opening{background:radial-gradient(ellipse at 50% 50%,#c8f6ff99,#fff 70%),repeating-radial-gradient(circle,#e3f8ff 0 1px,white 2px 9cqw)}
+#names text{white-space:pre}
+</style>
+<main>
+<video muted playsinline preload=auto src="intro.mp4"></video>
+<video muted playsinline preload=auto loop src="wait.mp4"></video>
+<video muted playsinline preload=none data-src="end.mp4"></video>
+<button id="launch" aria-label="Click to launch" hidden></button>
+<div id="overlay" hidden><svg viewBox="0 0 1080 1920" id="names">
+<text x="256.2779" y="418.4936" font-size="41"></text>
+<text x="721.2746" y="1770.7546" font-size="36"></text>
+</svg></div>
+<form hidden>
+<input id="recipient" required maxlength=80 placeholder="Recipient" aria-label="Recipient name">
+<input id="sender" required maxlength=80 placeholder="Sender" aria-label="Sender name">
+<section><button type=button id="preview">Preview</button><button>Generate Link</button>
+<input readonly hidden id="link" aria-label="Recipient link"><small></small></section>
+</form>
+<div id="opening"><button id="play" disabled><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="M15 8q4 4 0 8M18 5q7 7 0 14"/></svg><span>Loading…</span></button></div>
+<nav hidden><button id="edit" hidden>Edit names</button><button id="replay" hidden>Replay ↻</button></nav>
+</main><script>const $=s=>document.querySelector(s), videos=[...document.querySelectorAll('video')], [intro,wait,end]=videos
+const params=new URLSearchParams(location.hash.slice(1))
+const key=!(params.has('to')&&params.has('from'))
+window.addEventListener('hashchange',()=>location.reload())
+function makeLink(to,from){
+ const url=new URL(location.href)
+ url.hash=new URLSearchParams({to,from}).toString()
+ return url.href
+}
+const form=$('form'),fields=[$('#recipient'),$('#sender')],names=$('#names'),play=$('#play'),launch=$('#launch'),nav=$('nav')
+const values=()=>fields.map(x=>x.value.trim())
+let ctx,buffer,source,gain,active,frame
+function show(v){
+ active=v
+ videos.forEach(x=>{x.style.opacity=+(x===v);if(x!==v)x.pause()})
+}
+function editor(){
+ cancelAnimationFrame(frame);show(null);source?.stop();source=null
+ $('main').style.backgroundImage='url(card.jpg)'
+ form.hidden=false
+ nav.hidden=$('#overlay').hidden=launch.hidden=$('#opening').hidden=true
+}
+$('#edit').onclick=editor
+function prepare(pair){
+ $('#overlay').hidden=false
+ ;[...names.children].forEach((t,i)=>{
+ t.replaceChildren();t.style.fontSize=''
+ for(const c of pair[i]){
+ const letter=document.createElementNS(names.namespaceURI,'tspan')
+ letter.textContent=c;letter.style.opacity=0;t.append(letter)
+ }
+ const width=t.getComputedTextLength()
+ t.style.fontSize=Math.min(i?36:41,(i?330:780)*(i?36:41)/Math.max(width,1))+'px'
+ })
+ $('#overlay').hidden=true
+}
+function animate(){
+ if(active!==end)return
+ ;[...names.children].forEach((t,i)=>{
+ const dt=end.currentTime*24-(i?266:174)
+ ;[...t.children].forEach((c,j)=>c.style.opacity=Math.max(0,Math.min(1,(dt+1-j*2)/8)))
+ })
+ frame=requestAnimationFrame(animate)
+}
+function music(loop){
+ const now=ctx.currentTime
+ if(source){
+ gain.gain.setValueAtTime(gain.gain.value,now)
+ gain.gain.linearRampToValueAtTime(0,now+.24);source.stop(now+.25)
+ }
+ source=ctx.createBufferSource();gain=ctx.createGain()
+ source.buffer=buffer;source.loop=loop;source.loopStart=.36;source.loopEnd=.36+48/7
+ source.connect(gain).connect(ctx.destination)
+ gain.gain.setValueAtTime(loop ? .92:0,now)
+ gain.gain.linearRampToValueAtTime(.92,now+.2)
+ source.start(now,loop?0:10.25)
+}
+async function start(){
+ if(!buffer)return
+ ctx.resume()
+ prepare(values());form.hidden=$('#opening').hidden=$('#replay').hidden=launch.hidden=true
+ nav.hidden=!key;$('#edit').hidden=!key
+ if(!end.hasAttribute('src')){end.preload='auto';end.src=end.dataset.src;end.load()}
+ videos.forEach(v=>{if(v.currentTime)v.currentTime=0})
+ show(intro)
+ try{await intro.play();if(active===intro)music(true)}catch{if(active===intro)retry()}
+}
+function retry(){
+ source?.stop();source=null
+ if(key){editor();$('small').textContent='Playback interrupted. Try Preview again.'}
+ else{show(null);$('#opening').hidden=false;$('span').textContent='Tap to retry'}
+}
+intro.onended=async()=>{
+ show(wait)
+ try{await wait.play();if(active===wait)launch.hidden=false}catch{if(active===wait)retry()}
+}
+launch.onclick=async()=>{
+ if(active!==wait)return
+ launch.hidden=true
+ try{
+  await end.play()
+  if(active!==wait){end.pause();return}
+  show(end);music(false);$('#overlay').hidden=false;animate()
+ }catch{if(active===wait)retry()}
+}
+end.onended=()=>{cancelAnimationFrame(frame);nav.hidden=$('#replay').hidden=false}
+play.onclick=$('#replay').onclick=start
+$('#preview').onclick=()=>{if(form.reportValidity())start()}
+form.oninput=()=>{$('#link').hidden=true;$('small').textContent=''}
+form.onsubmit=async e=>{
+ e.preventDefault()
+ const [to,from]=values()
+ try{
+ if(!to||!from)throw Error('Enter both names')
+ const link=$('#link')
+ link.value=makeLink(to,from)
+ link.hidden=false;link.select()
+ if(location.protocol==='file:'){
+ $('small').textContent='Local preview only. Open the hosted page to create a shareable link.'
+ return
+ }
+ $('small').textContent='Copy this recipient link'
+ try{await navigator.clipboard.writeText(link.value);$('small').textContent='Recipient link copied'}catch{}
+ }catch(err){$('small').textContent=err.message}
+}
+$('#link').onclick=e=>e.target.select()
+async function init(){
+ if(key)editor()
+ else{
+ fields[0].value=params.get('to').slice(0,80)
+ fields[1].value=params.get('from').slice(0,80)
+ }
+ $('#preview').disabled=true
+ ctx=new AudioContext()
+ const [response]=await Promise.all([fetch('./music.mp3'),document.fonts.load('41px Caslon')])
+ if(!response.ok)throw Error('Music unavailable. Reload to retry.')
+ buffer=await ctx.decodeAudioData(await response.arrayBuffer())
+ // Blend the final 80 ms into the matching pickup before the loop starts.
+ for(let i=0;i<buffer.numberOfChannels;i++){
+ const a=buffer.getChannelData(i),n=Math.round(.08*buffer.sampleRate),b=Math.round(.36*buffer.sampleRate),d=Math.round((.36+48/7)*buffer.sampleRate)
+ for(let j=0;j<n;j++)a[d-n+j]=a[d-n+j]*(1-j/n)+a[b-n+j]*j/n
+ }
+ $('#preview').disabled=play.disabled=false;$('span').textContent='Sound On & Play'
+}
+init().catch(e=>{play.disabled=false;play.onclick=()=>location.reload();$('span').textContent=$('small').textContent=e.message})
+</script>
