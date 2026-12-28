@@ -72,7 +72,7 @@ function prepare(pair){
  letter.textContent=c;letter.style.opacity=0;t.append(letter)
  }
  const width=t.getComputedTextLength()
- t.style.fontSize=Math.min(i?36:41,(i?330:780)*(i?36:41)/Math.max(width,1))+'px'
+ t.style.fontSize = Math.min(i ? 36 : 41, (i ? 330 : 780) * (i ? 36 : 41) / Math.max(width, 1)) + 'px'
  })
  $('#overlay').hidden=true
 }
