@@ -22,6 +22,13 @@ section{padding:2cqw;border-radius:4cqw}
 small:empty{display:none}
 #opening{background:radial-gradient(ellipse at 50% 50%,#c8f6ff99,#fff 70%),repeating-radial-gradient(circle,#e3f8ff 0 1px,white 2px 9cqw)}
 #names text{white-space:pre}
+
+#browsers{position:absolute;top:59%;width:90%;max-height:39%;overflow:auto;text-align:center;color:#10466c;font:3.5cqw/1.35 system-ui}
+#browsers summary{padding:2cqw;cursor:pointer;font-weight:600}
+#browsers div{display:flex;justify-content:center;gap:2cqw}
+#browsers a{padding:2.7cqw 4cqw;color:inherit;background:#fff;border:1px solid #aadbec;border-radius:6cqw;font-weight:600;text-decoration:none}
+#browsers p{margin:2cqw auto;width:90%;font-size:3.2cqw}
+#browsers input{width:95%;margin-top:2cqw;font-size:16px}
 </style>
 <main>
 <video muted playsinline preload=auto src="intro.mp4"></video>
@@ -166,4 +173,43 @@ async function init(){
  $('#preview').disabled=play.disabled=false;$('span').textContent='Sound On & Play'
 }
 init().catch(e=>{play.disabled=false;play.onclick=()=>location.reload();$('span').textContent=$('small').textContent=e.message})
+function browserOptions(ua,touches,href){
+ const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touches>1)
+ const android=/Android/i.test(ua)
+ const url=new URL(href)
+ if(url.protocol!=='https:'||(!ios&&!android))return null
+ const embedded=/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|TikTok|; wv\)|LinkedInApp|GSA\//i.test(ua)
+ const other=/SamsungBrowser|OPR\/|Firefox|FxiOS|DuckDuckGo|YaBrowser|Vivaldi/i.test(ua)
+ const preferred=ios?/CriOS|EdgiOS|Version\/.*Safari\//i.test(ua):/Chrome\/|EdgA\//i.test(ua)
+ if(preferred&&!embedded&&!other)return null
+ const tail=href.slice(6)
+ const intent=pkg=>'intent:'+tail+'#Intent;scheme=https;package='+pkg+';S.browser_fallback_url='+encodeURIComponent(href)+';end'
+ return ios?[['Safari','x-safari-https:'+tail],['Chrome','googlechromes:'+tail],['Edge','microsoft-edge-https:'+tail]]:
+ [['Chrome',intent('com.android.chrome')],['Edge',intent('com.microsoft.emmx')]]
+}
+;(()=>{
+ if(key)return
+ const choices=browserOptions(navigator.userAgent,navigator.maxTouchPoints,location.href)
+ if(!choices)return
+ const menu=document.createElement('details')
+ menu.id='browsers'
+ menu.innerHTML='<summary>Open in browser</summary><div></div><p role="status">If the app stays here, copy the link and paste it into your browser.</p><button type="button">Copy link</button><input readonly hidden aria-label="Greeting link">'
+ for(const [name,href] of choices){
+  const a=document.createElement('a')
+  a.href=href;a.textContent=name
+  menu.querySelector('div').append(a)
+ }
+ menu.querySelector('button').onclick=async()=>{
+  const status=menu.querySelector('p')
+  try{
+   await navigator.clipboard.writeText(location.href)
+   status.textContent='Link copied. Paste it into your browser.'
+  }catch{
+   const input=menu.querySelector('input')
+   input.value=location.href;input.hidden=false;input.focus();input.select()
+   status.textContent='Press and hold the link to copy it.'
+  }
+ }
+ $('#opening').append(menu)
+})()
 </script>
